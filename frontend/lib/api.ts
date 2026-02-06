@@ -72,7 +72,7 @@ export const taskApi = {
     return request('/tasks');
   },
 
-  getById: (id: string): Promise<Task> => {
+  getById: (id: number | string): Promise<Task> => {
     return request(`/tasks/${id}`);
   },
 
@@ -83,14 +83,14 @@ export const taskApi = {
     });
   },
 
-  update: (id: string, taskData: UpdateTaskRequest): Promise<Task> => {
+  update: (id: number | string, taskData: UpdateTaskRequest): Promise<Task> => {
     return request(`/tasks/${id}`, {
       method: 'PUT',
       body: JSON.stringify(taskData),
     });
   },
 
-  delete: (id: string): Promise<{ success: boolean }> => {
+  delete: (id: number | string): Promise<{ success: boolean }> => {
     return request(`/tasks/${id}`, {
       method: 'DELETE',
     });

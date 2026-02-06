@@ -1,19 +1,14 @@
 // Types related to authentication
 
 export interface User {
-  id: string;
+  id: number;
   name: string;
   email: string;
-  createdAt: string;
-  updatedAt: string;
+  created_at: string;
 }
 
-export interface Session {
-  token: string;
-  expiresAt: string;
-  userId: string;
-  lastAccessed: string;
-}
+// Session interface is not directly used in the current API
+// The login/register endpoints return token and user directly
 
 export interface LoginCredentials {
   email: string;

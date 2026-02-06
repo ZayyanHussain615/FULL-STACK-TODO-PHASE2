@@ -73,7 +73,7 @@ export function TaskCard({ task, onUpdate }: TaskCardProps) {
               </p>
             )}
             <p className="mt-2 text-xs text-gray-500">
-              Created: {formatDate(task.createdAt)}
+              Created: {formatDate(task.created_at)}
             </p>
           </div>
         </div>

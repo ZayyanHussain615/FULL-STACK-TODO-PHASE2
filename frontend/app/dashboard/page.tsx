@@ -51,7 +51,7 @@ export default function DashboardPage() {
   // Sort tasks based on selection
   const sortedTasks = [...filteredTasks].sort((a, b) => {
     if (sort === 'date-created') {
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(); // Newest first
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime(); // Newest first
     } else {
       return a.title.localeCompare(b.title); // Alphabetical
     }

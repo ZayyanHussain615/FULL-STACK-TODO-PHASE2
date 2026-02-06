@@ -1,6 +1,6 @@
-// Custom hook for managing authentication state
+// Authentication context for the Todo application
 
-import { useState, useEffect, createContext, useContext } from 'react';
+import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { User } from '@/types';
 import { authApi } from '@/lib/api';
 import { getAuthToken, getCurrentUser, setAuthToken, setCurrentUser, removeCurrentUser, removeAuthToken } from '@/lib/auth';
@@ -15,9 +15,9 @@ interface AuthContextType {
   isAuthenticated: () => boolean;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const AuthContext = createContext<AuthContextType | null>(null);
 
-export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -82,7 +82,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return !!token;
   };
 
-  const value = {
+  const value: AuthContextType = {
     user,
     token,
     loading,
@@ -101,7 +101,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (context === undefined) {
+  if (context === null) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;

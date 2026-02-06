@@ -1,13 +1,13 @@
 // Types related to tasks
 
 export interface Task {
-  id: string;
+  id: number;
   title: string;
   description?: string;
   completed: boolean;
-  userId: string;
-  createdAt: string;
-  updatedAt: string;
+  user_id: number;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface CreateTaskRequest {

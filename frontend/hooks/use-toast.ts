@@ -34,7 +34,7 @@ export const useToast = () => {
     setToasts((prev) => [...prev, newToast]);
 
     // Auto-remove toast after duration
-    if (newToast.duration > 0) {
+    if (newToast.duration != null && newToast.duration > 0) {
       setTimeout(() => {
         removeToast(id);
       }, newToast.duration);
