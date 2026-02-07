@@ -1,0 +1,451 @@
+openapi: 3.0.3
+info:
+  title: Todo AI Chatbot API
+  description: API for integrating AI chatbot functionality with Todo application
+  version: 1.0.0
+  contact:
+    name: Todo AI Chatbot Team
+    email: team@example.com
+
+servers:
+  - url: http://localhost:8000/api
+    description: Development server
+  - url: https://api.yourapp.com/api
+    description: Production server
+
+paths:
+  /chat:
+    post:
+      summary: Send message to AI assistant
+      description: Send a message to the AI assistant and receive a response
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Successful response from AI assistant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '400':
+          description: Bad request - invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized - invalid or missing token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /conversations:
+    get:
+      summary: Get user's conversations
+      description: Retrieve a list of conversations for the authenticated user
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: List of user's conversations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Conversation'
+        '401':
+          description: Unauthorized - invalid or missing token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Create new conversation
+      description: Start a new conversation with the AI assistant
+      security:
+        - BearerAuth: []
+      responses:
+        '201':
+          description: New conversation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '401':
+          description: Unauthorized - invalid or missing token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /conversations/{conversation_id}:
+    get:
+      summary: Get conversation details
+      description: Retrieve details about a specific conversation
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: UUID of the conversation
+      responses:
+        '200':
+          description: Conversation details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationWithMessages'
+        '401':
+          description: Unauthorized - invalid or missing token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Conversation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Delete conversation
+      description: Archive or delete a conversation and its messages
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: UUID of the conversation to delete
+      responses:
+        '200':
+          description: Conversation deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+        '401':
+          description: Unauthorized - invalid or missing token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Conversation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /conversations/{conversation_id}/messages:
+    get:
+      summary: Get conversation messages
+      description: Retrieve all messages for a specific conversation
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: UUID of the conversation
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+          description: Number of messages to return (default: 50)
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: Number of messages to skip (default: 0)
+      responses:
+        '200':
+          description: List of messages in the conversation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+                  total_count:
+                    type: integer
+                  has_more:
+                    type: boolean
+        '401':
+          description: Unauthorized - invalid or missing token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Conversation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ChatRequest:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: The message to send to the AI assistant
+          example: "Add a task to buy groceries tomorrow"
+        conversation_id:
+          type: string
+          format: uuid
+          description: ID of existing conversation, or null for new conversation
+          nullable: true
+          example: "123e4567-e89b-12d3-a456-426614174000"
+
+    ChatResponse:
+      type: object
+      required:
+        - conversation_id
+        - message
+        - timestamp
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+          description: ID of the conversation
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        message:
+          type: string
+          description: The AI assistant's response
+          example: "Okay, I've added 'buy groceries' to your tasks for tomorrow."
+        timestamp:
+          type: string
+          format: date-time
+          description: When the message was sent
+          example: "2023-12-01T10:00:00Z"
+        action_taken:
+          $ref: '#/components/schemas/ChatAction'
+        previous_messages:
+          type: array
+          description: Recent messages in the conversation (optional)
+          items:
+            $ref: '#/components/schemas/Message'
+
+    ChatAction:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [create_task, update_task, delete_task, query_tasks, none]
+          description: Type of action taken by the AI
+          example: "create_task"
+        task_id:
+          type: string
+          format: uuid
+          description: ID of affected task (if applicable)
+          nullable: true
+          example: "123e4567-e89b-12d3-a456-426614174001"
+        status:
+          type: string
+          enum: [pending, completed, failed]
+          description: Status of the action
+          example: "completed"
+        result_message:
+          type: string
+          description: Human-readable result of the action
+          example: "Task 'buy groceries' created successfully"
+
+    Conversation:
+      type: object
+      required:
+        - id
+        - title
+        - created_at
+        - updated_at
+        - is_active
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the conversation
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        title:
+          type: string
+          description: Auto-generated title for the conversation
+          example: "Grocery tasks"
+        created_at:
+          type: string
+          format: date-time
+          description: When the conversation was created
+          example: "2023-12-01T09:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: When the conversation was last updated
+          example: "2023-12-01T10:30:00Z"
+        is_active:
+          type: boolean
+          description: Whether the conversation is currently active
+          example: true
+
+    ConversationWithMessages:
+      allOf:
+        - $ref: '#/components/schemas/Conversation'
+        - type: object
+          properties:
+            messages:
+              type: array
+              items:
+                $ref: '#/components/schemas/Message'
+
+    Message:
+      type: object
+      required:
+        - id
+        - conversation_id
+        - sender_type
+        - content
+        - timestamp
+        - role
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the message
+          example: "123e4567-e89b-12d3-a456-426614174002"
+        conversation_id:
+          type: string
+          format: uuid
+          description: ID of the parent conversation
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        sender_type:
+          type: string
+          enum: [user, ai]
+          description: Who sent the message
+          example: "user"
+        content:
+          type: string
+          description: The content of the message
+          example: "Add a task to buy groceries tomorrow"
+        timestamp:
+          type: string
+          format: date-time
+          description: When the message was sent
+          example: "2023-12-01T10:00:00Z"
+        role:
+          type: string
+          description: The role in the conversation context
+          example: "user"
+        metadata:
+          type: object
+          description: Additional metadata about the message
+          additionalProperties: true
+          example:
+            intent: "create_task"
+            entities:
+              - type: "task_title"
+                value: "buy groceries"
+              - type: "due_date"
+                value: "tomorrow"
+
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Error message
+          example: "Invalid request parameters"
+        details:
+          type: object
+          description: Additional error details
+          additionalProperties: true
+          example:
+            field: "message"
+            reason: "Message cannot be empty"
+
+tags:
+  - name: Chat
+    description: AI assistant chat operations
+  - name: Conversations
+    description: Conversation management
+  - name: Messages
+    description: Message retrieval and management

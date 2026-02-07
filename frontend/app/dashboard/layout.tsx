@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/auth-context';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { ChatInterface } from '@/components/chat/chat-interface';
 
 export default function DashboardLayout({
   children,
@@ -40,7 +41,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 relative">
       {/* Sidebar navigation */}
       <nav className="bg-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -92,6 +93,8 @@ export default function DashboardLayout({
           {children}
         </div>
       </main>
+
+      <ChatInterface />
     </div>
   );
 }

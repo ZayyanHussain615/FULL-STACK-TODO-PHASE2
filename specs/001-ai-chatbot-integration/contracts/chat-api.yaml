@@ -1,0 +1,290 @@
+openapi: 3.0.3
+info:
+  title: AI Chatbot Integration API
+  description: API specification for the AI Chatbot Integration with the Todo application
+  version: 1.0.0
+  contact:
+    name: AI Chatbot Team
+    email: team@example.com
+
+servers:
+  - url: https://api.example.com/v1
+    description: Production server
+  - url: https://staging-api.example.com/v1
+    description: Staging server
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ChatRequest:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: The user's message to the AI assistant
+          example: "Add a task to buy groceries tomorrow"
+        conversation_id:
+          type: string
+          format: uuid
+          description: Optional conversation ID to continue existing conversation
+          example: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
+
+    ChatResponse:
+      type: object
+      required:
+        - conversation_id
+        - message
+        - timestamp
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+          description: The conversation ID (new or existing)
+          example: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
+        message:
+          type: string
+          description: The AI assistant's response
+          example: "I've added 'Buy groceries' to your todo list for tomorrow."
+        timestamp:
+          type: string
+          format: date-time
+          description: When the response was generated
+          example: "2026-02-07T10:30:00Z"
+        tool_calls:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolCall'
+        user_message_id:
+          type: string
+          format: uuid
+          description: The ID of the user's message
+          example: "f0e9d8c7-b6a5-4321-fedc-ba9876543210"
+        assistant_message_id:
+          type: string
+          format: uuid
+          description: The ID of the assistant's response
+          example: "12345678-90ab-cdef-1234-567890abcdef"
+
+    ToolCall:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the MCP tool called
+          example: "add_task"
+        parameters:
+          type: object
+          description: Parameters passed to the tool
+          example:
+            title: "Buy groceries"
+            due_date: "2026-02-08T00:00:00Z"
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Error code
+          example: "AUTHENTICATION_ERROR"
+        message:
+          type: string
+          description: Human-readable error message
+          example: "Invalid or expired authentication token"
+        details:
+          type: object
+          description: Additional error details
+          example:
+            token_expired: true
+
+paths:
+  /api/{user_id}/chat:
+    post:
+      summary: Send a message to the AI assistant
+      description: Sends a user message to the AI assistant and returns the response. Handles task creation, updates, and other operations through MCP tools.
+      operationId: sendMessageToAI
+      tags:
+        - Chat
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: The ID of the authenticated user
+          schema:
+            type: string
+            format: uuid
+          example: "12345678-90ab-cdef-1234-567890abcdef"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Successful response from AI assistant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '400':
+          description: Bad request - invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized - invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - user tried to access another user's data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/conversations/{conversation_id}:
+    get:
+      summary: Get conversation history
+      description: Retrieve the history of a specific conversation
+      operationId: getConversationHistory
+      tags:
+        - Conversations
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          description: The ID of the conversation to retrieve
+          schema:
+            type: string
+            format: uuid
+          example: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
+      responses:
+        '200':
+          description: Conversation history retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversation:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                        example: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
+                      messages:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            role:
+                              type: string
+                              enum: [user, assistant, system]
+                            content:
+                              type: string
+                            created_at:
+                              type: string
+                              format: date-time
+        '401':
+          description: Unauthorized - invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - user doesn't have access to this conversation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Conversation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/conversations:
+    get:
+      summary: Get user's conversations
+      description: Retrieve a list of conversations for the authenticated user
+      operationId: getUserConversations
+      tags:
+        - Conversations
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of conversations to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          required: false
+          description: Number of conversations to skip for pagination
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: List of user's conversations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversations:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        created_at:
+                          type: string
+                          format: date-time
+                        updated_at:
+                          type: string
+                          format: date-time
+                  total_count:
+                    type: integer
+        '401':
+          description: Unauthorized - invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'

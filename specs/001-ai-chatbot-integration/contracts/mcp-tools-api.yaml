@@ -1,0 +1,313 @@
+openapi: 3.0.3
+info:
+  title: MCP Tools API for AI Chatbot Integration
+  description: API specification for MCP (Model Context Protocol) tools that the AI agent uses to interact with the todo management system
+  version: 1.0.0
+  contact:
+    name: AI Chatbot Team
+    email: team@example.com
+
+servers:
+  - url: http://localhost:8001
+    description: Local MCP Server
+  - url: https://mcp-server.example.com
+    description: Production MCP Server
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ToolRequest:
+      type: object
+      required:
+        - user_id
+        - tool_name
+        - parameters
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          description: The ID of the authenticated user
+          example: "12345678-90ab-cdef-1234-567890abcdef"
+        tool_name:
+          type: string
+          description: Name of the MCP tool to execute
+          enum: [add_task, list_tasks, complete_task, delete_task, update_task]
+          example: "add_task"
+        parameters:
+          type: object
+          description: Parameters for the tool execution
+          additionalProperties: true
+
+    AddTaskParameters:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          description: Title of the task
+          example: "Buy groceries"
+        description:
+          type: string
+          description: Optional description of the task
+          example: "Milk, bread, eggs, cheese"
+        due_date:
+          type: string
+          format: date-time
+          description: Optional due date for the task
+          example: "2026-02-08T00:00:00Z"
+
+    ListTasksParameters:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [all, pending, completed]
+          description: Filter by task status
+          default: "all"
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
+          description: Maximum number of tasks to return
+        offset:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Number of tasks to skip for pagination
+
+    CompleteTaskParameters:
+      type: object
+      required:
+        - task_id
+      properties:
+        task_id:
+          type: string
+          format: uuid
+          description: ID of the task to complete
+          example: "abcdef12-3456-7890-abcd-ef1234567890"
+
+    DeleteTaskParameters:
+      type: object
+      required:
+        - task_id
+      properties:
+        task_id:
+          type: string
+          format: uuid
+          description: ID of the task to delete
+          example: "abcdef12-3456-7890-abcd-ef1234567890"
+
+    UpdateTaskParameters:
+      type: object
+      required:
+        - task_id
+      properties:
+        task_id:
+          type: string
+          format: uuid
+          description: ID of the task to update
+          example: "abcdef12-3456-7890-abcd-ef1234567890"
+        title:
+          type: string
+          description: New title for the task
+          example: "Buy groceries for the week"
+        description:
+          type: string
+          description: New description for the task
+          example: "Produce, dairy, pantry staples"
+        due_date:
+          type: string
+          format: date-time
+          description: New due date for the task
+          example: "2026-02-15T00:00:00Z"
+        status:
+          type: string
+          enum: [pending, completed]
+          description: New status for the task
+
+    ToolResponse:
+      type: object
+      required:
+        - success
+        - message
+      properties:
+        success:
+          type: boolean
+          description: Whether the operation was successful
+          example: true
+        message:
+          type: string
+          description: Human-readable message about the result
+          example: "Task created successfully"
+        error:
+          type: string
+          description: Error type if success is false
+          example: "VALIDATION_ERROR"
+        data:
+          type: object
+          description: Additional data specific to the tool response
+          additionalProperties: true
+
+    TaskObject:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the task
+          example: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
+        title:
+          type: string
+          description: Title of the task
+          example: "Buy groceries"
+        description:
+          type: string
+          description: Description of the task
+          example: "Milk, bread, eggs, cheese"
+        status:
+          type: string
+          enum: [pending, completed]
+          description: Current status of the task
+          example: "pending"
+        created_at:
+          type: string
+          format: date-time
+          description: When the task was created
+          example: "2026-02-07T09:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: When the task was last updated
+          example: "2026-02-07T09:00:00Z"
+        due_date:
+          type: string
+          format: date-time
+          description: Optional due date for the task
+          example: "2026-02-08T00:00:00Z"
+
+    ErrorResponse:
+      type: object
+      required:
+        - success
+        - error
+        - message
+      properties:
+        success:
+          type: boolean
+          description: Always false for error responses
+          example: false
+        error:
+          type: string
+          description: Error type
+          enum: [AUTHENTICATION_ERROR, PERMISSION_DENIED, VALIDATION_ERROR, RESOURCE_NOT_FOUND, SERVER_ERROR, RATE_LIMIT_EXCEEDED]
+          example: "AUTHENTICATION_ERROR"
+        message:
+          type: string
+          description: Human-readable error message
+          example: "Invalid or expired authentication token"
+        details:
+          type: object
+          description: Additional error details
+          example:
+            user_id_valid: false
+
+paths:
+  /mcp/tools/execute:
+    post:
+      summary: Execute an MCP tool
+      description: Execute a specified MCP tool with the given parameters
+      operationId: executeTool
+      tags:
+        - MCP Tools
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToolRequest'
+      responses:
+        '200':
+          description: Tool executed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolResponse'
+        '400':
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized - invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - user doesn't have permission
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /mcp/tools/list:
+    get:
+      summary: List available MCP tools
+      description: Retrieve a list of available MCP tools with their descriptions
+      operationId: listTools
+      tags:
+        - MCP Tools
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: List of available tools
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tools:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                          description: Name of the tool
+                          example: "add_task"
+                        description:
+                          type: string
+                          description: Description of what the tool does
+                          example: "Creates a new task in the user's todo list"
+                        parameters_schema:
+                          type: object
+                          description: JSON schema for the tool parameters
+                        required_parameters:
+                          type: array
+                          items:
+                            type: string
+                          description: List of required parameter names
+                          example: ["title"]
